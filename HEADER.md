@@ -149,7 +149,7 @@ below so the reason is auditable.
 
 | Trivy ID | Resource | Finding | Justification |
 |----------|----------|---------|---------------|
-| _None_   |          |         |               |
+| AVD-AZU-0051 | `examples/complete` network security group | Security group rule allows unrestricted egress to any IP address | The AllowHttpsInternetOutbound rule: first boot downloads from Chocolatey and the PowerShell Gallery through the NAT gateway, and neither has an Azure service tag to narrow the destination to. Explicit so the example does not lean on the built-in AllowInternetOutBound default. The module creates no network security rules. |
 
 To add an exception: add an entry to `.trivyignore.yaml` (`id`, optional `paths` to scope it, and a
 `statement` recording why), then add a matching row here. Where the finding is out of this module's

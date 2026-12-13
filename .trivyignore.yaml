@@ -23,4 +23,16 @@
 #       This module only deploys the resource group. Network rules and private networking are
 #       configured by the consuming stack; use the Libre DevOps private-endpoint module for PEs.
 
-misconfigurations: []
+misconfigurations:
+  - id: AVD-AZU-0051
+    # Trivy reports the finding inside the nsg module the example calls: under .terraform/modules
+    # once terraform init has run (CI), or under the registry address when Trivy resolves the
+    # module itself, so both are listed.
+    paths:
+      - "**/.terraform/modules/nsg/main.tf"
+      - "libre-devops/nsg/**"
+    statement: >-
+      The complete example's AllowHttpsInternetOutbound rule: first boot downloads from Chocolatey
+      and the PowerShell Gallery through the NAT gateway, and neither has an Azure service tag to
+      narrow the destination to. The rule is explicit so the example does not lean on the built-in
+      AllowInternetOutBound default. The module itself creates no network security rules.
