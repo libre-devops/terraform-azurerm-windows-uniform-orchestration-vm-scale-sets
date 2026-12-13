@@ -55,9 +55,12 @@ variable "scale_sets" {
     admin_password       = string
     computer_name_prefix = optional(string)
 
-    enable_automatic_updates = optional(bool, true)
-    timezone                 = optional(string)
-    license_type             = optional(string)
+    automatic_updates_enabled = optional(bool, true)
+    timezone                  = optional(string)
+    license_type              = optional(string)
+    # Renamed in 5.0.0. Kept only so that a 4.x value fails loudly: Terraform drops undeclared keys
+    # without a word, which would turn automatic updates back on.
+    enable_automatic_updates = optional(bool)
 
     additional_unattend_content = optional(list(object({
       content = string
@@ -99,16 +102,20 @@ variable "scale_sets" {
     }), {})
 
     data_disks = optional(list(object({
-      caching                        = optional(string, "ReadWrite")
-      storage_account_type           = optional(string, "StandardSSD_LRS")
-      disk_size_gb                   = number
-      lun                            = optional(number)
-      name                           = optional(string)
-      create_option                  = optional(string)
-      disk_encryption_set_id         = optional(string)
+      caching                   = optional(string, "ReadWrite")
+      storage_account_type      = optional(string, "StandardSSD_LRS")
+      disk_size_gb              = number
+      lun                       = optional(number)
+      name                      = optional(string)
+      create_option             = optional(string)
+      disk_encryption_set_id    = optional(string)
+      disk_iops_read_write      = optional(number)
+      disk_mbps_read_write      = optional(number)
+      write_accelerator_enabled = optional(bool)
+      # Renamed in 5.0.0. Kept only so that a 4.x value fails loudly: Terraform drops undeclared
+      # keys without a word, which would leave the disk's performance to the provider.
       ultra_ssd_disk_iops_read_write = optional(number)
       ultra_ssd_disk_mbps_read_write = optional(number)
-      write_accelerator_enabled      = optional(bool)
     })), [])
 
     network_interfaces = map(object({
@@ -191,8 +198,12 @@ variable "scale_sets" {
       prioritize_unhealthy_instances_enabled  = optional(bool)
     }))
     automatic_os_upgrade_policy = optional(object({
-      disable_automatic_rollback  = optional(bool, false)
-      enable_automatic_os_upgrade = optional(bool, true)
+      automatic_rollback_enabled   = optional(bool, true)
+      automatic_os_upgrade_enabled = optional(bool, true)
+      # Replaced in 5.0.0. Kept only so that a 4.x value fails loudly: Terraform drops undeclared
+      # keys without a word, which would put the policy back to its defaults.
+      disable_automatic_rollback  = optional(bool)
+      enable_automatic_os_upgrade = optional(bool)
     }))
     automatic_instance_repair = optional(object({
       enabled      = bool
@@ -261,9 +272,14 @@ variable "scale_sets" {
     # try() guards the null side: 1.9 evaluates both || operands.
     condition = alltrue([
       for s in values(var.scale_sets) :
-      !try(s.automatic_os_upgrade_policy.enable_automatic_os_upgrade, false) || !s.enable_automatic_updates
+      !try(s.automatic_os_upgrade_policy.automatic_os_upgrade_enabled, false) || !s.automatic_updates_enabled
     ])
-    error_message = "Azure rejects enable_automatic_updates = true together with automatic OS upgrades (enableAutomaticUpdates cannot be true when enableAutomaticOSUpgrade is true): set enable_automatic_updates = false on scale sets with an automatic_os_upgrade_policy."
+    error_message = "Azure rejects automatic_updates_enabled = true together with automatic OS upgrades (enableAutomaticUpdates cannot be true when enableAutomaticOSUpgrade is true): set automatic_updates_enabled = false on scale sets with an automatic_os_upgrade_policy."
+  }
+
+  validation {
+    condition     = alltrue([for s in values(var.scale_sets) : s.enable_automatic_updates == null])
+    error_message = "enable_automatic_updates was renamed in 5.0.0 (azurerm 5): use automatic_updates_enabled."
   }
 
   validation {
@@ -285,6 +301,23 @@ variable "scale_sets" {
       s.automatic_os_upgrade_policy == null || s.health_probe_id != null || length([for e in values(s.extensions) : e if e.type == "ApplicationHealthWindows"]) > 0
     ])
     error_message = "automatic_os_upgrade_policy needs a health signal: a health_probe_id or an ApplicationHealthWindows extension."
+  }
+
+  validation {
+    condition = alltrue([
+      for s in values(var.scale_sets) :
+      try(s.automatic_os_upgrade_policy.disable_automatic_rollback, null) == null && try(s.automatic_os_upgrade_policy.enable_automatic_os_upgrade, null) == null
+    ])
+    error_message = "automatic_os_upgrade_policy.disable_automatic_rollback and enable_automatic_os_upgrade were replaced in 5.0.0 (azurerm 5): use automatic_rollback_enabled (the opposite of disable_automatic_rollback) and automatic_os_upgrade_enabled."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for s in values(var.scale_sets) : [
+        for d in s.data_disks : d.ultra_ssd_disk_iops_read_write == null && d.ultra_ssd_disk_mbps_read_write == null
+      ]
+    ]))
+    error_message = "data_disks[*].ultra_ssd_disk_iops_read_write and ultra_ssd_disk_mbps_read_write were renamed in 5.0.0 (azurerm 5): use disk_iops_read_write and disk_mbps_read_write."
   }
 
   validation {

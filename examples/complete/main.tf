@@ -23,7 +23,7 @@ module "tags" {
 
 module "rg" {
   source  = "libre-devops/rg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_groups = [{ name = local.rg_name, location = local.location, tags = module.tags.tags }]
 }
@@ -45,7 +45,7 @@ module "subnet_calculator" {
 
 module "network" {
   source  = "libre-devops/network/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
@@ -61,7 +61,7 @@ module "network" {
 # PSGallery downloads depend on it.
 module "public_ip" {
   source  = "libre-devops/public-ip/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
@@ -72,7 +72,7 @@ module "public_ip" {
 
 module "nat_gateway" {
   source  = "libre-devops/nat-gateway/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
@@ -89,7 +89,7 @@ module "nat_gateway" {
 # forwards, and WinRM from inside the vnet.
 module "nsg" {
   source  = "libre-devops/nsg/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
@@ -153,7 +153,7 @@ module "nsg" {
 # An internal load balancer whose backend pool the scale set joins.
 module "private_lb" {
   source  = "libre-devops/private-lb/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids[local.rg_name]
   location          = local.location
@@ -226,7 +226,7 @@ module "windows_vmss" {
       overprovision = false
 
       # Automatic OS-image upgrades replace in-guest automatic updates; Azure rejects both at once.
-      enable_automatic_updates    = false
+      automatic_updates_enabled   = false
       automatic_os_upgrade_policy = {}
 
       os_disk = { storage_account_type = "Premium_LRS", disk_size_gb = 128 }

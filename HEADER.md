@@ -58,7 +58,7 @@ The resource group is passed by id and parsed.
 ```hcl
 module "windows_vmss" {
   source  = "libre-devops/windows-uniform-orchestration-vm-scale-sets/azurerm"
-  version = "~> 4.0"
+  version = "~> 5.0"
 
   resource_group_id = module.rg.ids["rg-ldo-uks-prd-001"]
   location          = "uksouth"
@@ -89,6 +89,29 @@ module "windows_vmss" {
   }
 }
 ```
+
+## Upgrading from 4.x
+
+This release needs azurerm `>= 5.0.0, < 6.0.0`. azurerm 5 registers no resource providers by
+default, so the calling stack's provider block should list what it needs, for example
+`resource_providers_to_register = ["Microsoft.Compute", "Microsoft.Network"]`.
+
+azurerm 5 replaced or renamed five arguments of the Windows scale set that this module exposes, and
+the input keys follow them:
+
+| 4.x | 5.x |
+|-----|-----|
+| `enable_automatic_updates` | `automatic_updates_enabled`, still `true` by default |
+| `automatic_os_upgrade_policy.disable_automatic_rollback` (default `false`) | `automatic_os_upgrade_policy.automatic_rollback_enabled` (default `true`): the opposite sense, the same behaviour |
+| `automatic_os_upgrade_policy.enable_automatic_os_upgrade` | `automatic_os_upgrade_policy.automatic_os_upgrade_enabled`, still `true` by default |
+| `data_disks[*].ultra_ssd_disk_iops_read_write` | `data_disks[*].disk_iops_read_write` |
+| `data_disks[*].ultra_ssd_disk_mbps_read_write` | `data_disks[*].disk_mbps_read_write` |
+
+Terraform would normally drop an object key the type does not declare without an error, so a scale
+set still setting an old key would quietly lose it. The module therefore still declares the old
+keys, only to fail the plan with a message naming the new one when one is set. The network
+interface keys were already `accelerated_networking_enabled` and `ip_forwarding_enabled`; they now
+reach the provider arguments of the same names.
 
 ## Examples
 

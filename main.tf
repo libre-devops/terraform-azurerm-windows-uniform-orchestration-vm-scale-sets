@@ -37,9 +37,9 @@ resource "azurerm_windows_virtual_machine_scale_set" "this" {
   admin_password       = each.value.admin_password
   computer_name_prefix = each.value.computer_name_prefix
 
-  enable_automatic_updates = each.value.enable_automatic_updates
-  timezone                 = each.value.timezone
-  license_type             = each.value.license_type
+  automatic_updates_enabled = each.value.automatic_updates_enabled
+  timezone                  = each.value.timezone
+  license_type              = each.value.license_type
 
   secure_boot_enabled        = each.value.secure_boot_enabled
   vtpm_enabled               = each.value.vtpm_enabled
@@ -128,16 +128,16 @@ resource "azurerm_windows_virtual_machine_scale_set" "this" {
     for_each = each.value.data_disks
 
     content {
-      caching                        = data_disk.value.caching
-      storage_account_type           = data_disk.value.storage_account_type
-      disk_size_gb                   = data_disk.value.disk_size_gb
-      lun                            = coalesce(data_disk.value.lun, data_disk.key)
-      name                           = data_disk.value.name
-      create_option                  = data_disk.value.create_option
-      disk_encryption_set_id         = data_disk.value.disk_encryption_set_id
-      ultra_ssd_disk_iops_read_write = data_disk.value.ultra_ssd_disk_iops_read_write
-      ultra_ssd_disk_mbps_read_write = data_disk.value.ultra_ssd_disk_mbps_read_write
-      write_accelerator_enabled      = data_disk.value.write_accelerator_enabled
+      caching                   = data_disk.value.caching
+      storage_account_type      = data_disk.value.storage_account_type
+      disk_size_gb              = data_disk.value.disk_size_gb
+      lun                       = coalesce(data_disk.value.lun, data_disk.key)
+      name                      = data_disk.value.name
+      create_option             = data_disk.value.create_option
+      disk_encryption_set_id    = data_disk.value.disk_encryption_set_id
+      disk_iops_read_write      = data_disk.value.disk_iops_read_write
+      disk_mbps_read_write      = data_disk.value.disk_mbps_read_write
+      write_accelerator_enabled = data_disk.value.write_accelerator_enabled
     }
   }
 
@@ -145,14 +145,14 @@ resource "azurerm_windows_virtual_machine_scale_set" "this" {
     for_each = each.value.network_interfaces
 
     content {
-      name                          = network_interface.key
-      primary                       = coalesce(network_interface.value.primary, length(each.value.network_interfaces) == 1)
-      enable_accelerated_networking = network_interface.value.accelerated_networking_enabled
-      enable_ip_forwarding          = network_interface.value.ip_forwarding_enabled
-      dns_servers                   = network_interface.value.dns_servers
-      network_security_group_id     = network_interface.value.network_security_group_id
-      auxiliary_mode                = network_interface.value.auxiliary_mode
-      auxiliary_sku                 = network_interface.value.auxiliary_sku
+      name                           = network_interface.key
+      primary                        = coalesce(network_interface.value.primary, length(each.value.network_interfaces) == 1)
+      accelerated_networking_enabled = network_interface.value.accelerated_networking_enabled
+      ip_forwarding_enabled          = network_interface.value.ip_forwarding_enabled
+      dns_servers                    = network_interface.value.dns_servers
+      network_security_group_id      = network_interface.value.network_security_group_id
+      auxiliary_mode                 = network_interface.value.auxiliary_mode
+      auxiliary_sku                  = network_interface.value.auxiliary_sku
 
       dynamic "ip_configuration" {
         for_each = network_interface.value.ip_configurations
@@ -258,8 +258,8 @@ resource "azurerm_windows_virtual_machine_scale_set" "this" {
     for_each = each.value.automatic_os_upgrade_policy != null ? [each.value.automatic_os_upgrade_policy] : []
 
     content {
-      disable_automatic_rollback  = automatic_os_upgrade_policy.value.disable_automatic_rollback
-      enable_automatic_os_upgrade = automatic_os_upgrade_policy.value.enable_automatic_os_upgrade
+      automatic_rollback_enabled   = automatic_os_upgrade_policy.value.automatic_rollback_enabled
+      automatic_os_upgrade_enabled = automatic_os_upgrade_policy.value.automatic_os_upgrade_enabled
     }
   }
 

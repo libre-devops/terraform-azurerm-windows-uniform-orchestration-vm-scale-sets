@@ -14,7 +14,7 @@ check "automatic_updates_optouts_are_visible" {
   assert {
     condition = alltrue([
       for s in values(var.scale_sets) :
-      s.enable_automatic_updates || s.automatic_os_upgrade_policy != null
+      s.automatic_updates_enabled || s.automatic_os_upgrade_policy != null
     ])
     error_message = "At least one scale set turns off automatic updates with no automatic OS upgrade policy: pair the opt-out with an explicit patching story."
   }

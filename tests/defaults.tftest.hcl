@@ -41,7 +41,7 @@ run "secure_defaults" {
   }
 
   assert {
-    condition     = azurerm_windows_virtual_machine_scale_set.this["vmssldoukststs01"].enable_automatic_updates == true
+    condition     = azurerm_windows_virtual_machine_scale_set.this["vmssldoukststs01"].automatic_updates_enabled == true
     error_message = "Automatic updates should be on by default."
   }
 
@@ -248,6 +248,143 @@ run "rejects_auto_updates_with_auto_os_upgrade" {
           }
         }
 
+        network_interfaces = {
+          "nic" = {
+            ip_configurations = { "internal" = { subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-01/providers/Microsoft.Network/virtualNetworks/vnet-ldo-uks-tst-01/subnets/snet-app-vnet-ldo-uks-tst-01" } }
+          }
+        }
+      }
+    }
+  }
+
+  expect_failures = [var.scale_sets]
+}
+
+# azurerm 5 replaced the automatic OS upgrade policy's disable_automatic_rollback and
+# enable_automatic_os_upgrade, and renamed the NIC's enable_* and the data disk's ultra_ssd_disk_*
+# arguments, and renamed enable_automatic_updates. The module's keys must reach the new arguments,
+# and an empty policy must keep the 4.x behaviour: rollback on, automatic OS upgrades on.
+run "renamed_arguments_reach_resource" {
+  command = plan
+
+  variables {
+    scale_sets = {
+      "vmssldoukststs01" = {
+        sku                         = "Standard_D2lds_v6"
+        source_image_simple         = "WindowsServer2022AzureEdition"
+        admin_username              = "azureadmin"
+        admin_password              = "Sup3rS3cret!!Sup3r"
+        computer_name_prefix        = "uniwin"
+        health_probe_id             = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-01/providers/Microsoft.Network/loadBalancers/lbi-ldo-uks-tst-01/probes/tcp-80"
+        automatic_updates_enabled   = false
+        automatic_os_upgrade_policy = {}
+        data_disks = [
+          { disk_size_gb = 32, storage_account_type = "UltraSSD_LRS", disk_iops_read_write = 3000, disk_mbps_read_write = 125 }
+        ]
+        network_interfaces = {
+          "nic" = {
+            accelerated_networking_enabled = true
+            ip_forwarding_enabled          = true
+            ip_configurations              = { "internal" = { subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-01/providers/Microsoft.Network/virtualNetworks/vnet-ldo-uks-tst-01/subnets/snet-app-vnet-ldo-uks-tst-01" } }
+          }
+        }
+      }
+    }
+  }
+
+  assert {
+    condition     = azurerm_windows_virtual_machine_scale_set.this["vmssldoukststs01"].automatic_os_upgrade_policy[0].automatic_rollback_enabled == true
+    error_message = "automatic_rollback_enabled should default to true (4.x: disable_automatic_rollback = false)."
+  }
+
+  assert {
+    condition     = azurerm_windows_virtual_machine_scale_set.this["vmssldoukststs01"].automatic_os_upgrade_policy[0].automatic_os_upgrade_enabled == true
+    error_message = "automatic_os_upgrade_enabled should default to true, as enable_automatic_os_upgrade did."
+  }
+
+  assert {
+    condition     = azurerm_windows_virtual_machine_scale_set.this["vmssldoukststs01"].network_interface[0].accelerated_networking_enabled == true
+    error_message = "accelerated_networking_enabled should reach the network interface."
+  }
+
+  assert {
+    condition     = azurerm_windows_virtual_machine_scale_set.this["vmssldoukststs01"].network_interface[0].ip_forwarding_enabled == true
+    error_message = "ip_forwarding_enabled should reach the network interface."
+  }
+
+  assert {
+    condition     = azurerm_windows_virtual_machine_scale_set.this["vmssldoukststs01"].data_disk[0].disk_iops_read_write == 3000
+    error_message = "disk_iops_read_write should reach the data disk."
+  }
+
+  assert {
+    condition     = azurerm_windows_virtual_machine_scale_set.this["vmssldoukststs01"].data_disk[0].disk_mbps_read_write == 125
+    error_message = "disk_mbps_read_write should reach the data disk."
+  }
+}
+
+run "rejects_the_4x_automatic_os_upgrade_keys" {
+  command = plan
+
+  variables {
+    scale_sets = {
+      "vmssldoukststs01" = {
+        sku                         = "Standard_D2lds_v6"
+        source_image_simple         = "WindowsServer2022AzureEdition"
+        admin_username              = "azureadmin"
+        admin_password              = "Sup3rS3cret!!Sup3r"
+        computer_name_prefix        = "uniwin"
+        health_probe_id             = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-01/providers/Microsoft.Network/loadBalancers/lbi-ldo-uks-tst-01/probes/tcp-80"
+        automatic_updates_enabled   = false
+        automatic_os_upgrade_policy = { disable_automatic_rollback = true }
+        network_interfaces = {
+          "nic" = {
+            ip_configurations = { "internal" = { subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-01/providers/Microsoft.Network/virtualNetworks/vnet-ldo-uks-tst-01/subnets/snet-app-vnet-ldo-uks-tst-01" } }
+          }
+        }
+      }
+    }
+  }
+
+  expect_failures = [var.scale_sets]
+}
+
+run "rejects_the_4x_ultra_ssd_disk_keys" {
+  command = plan
+
+  variables {
+    scale_sets = {
+      "vmssldoukststs01" = {
+        sku                  = "Standard_D2lds_v6"
+        source_image_simple  = "WindowsServer2022AzureEdition"
+        admin_username       = "azureadmin"
+        admin_password       = "Sup3rS3cret!!Sup3r"
+        computer_name_prefix = "uniwin"
+        data_disks           = [{ disk_size_gb = 32, ultra_ssd_disk_mbps_read_write = 125 }]
+        network_interfaces = {
+          "nic" = {
+            ip_configurations = { "internal" = { subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-01/providers/Microsoft.Network/virtualNetworks/vnet-ldo-uks-tst-01/subnets/snet-app-vnet-ldo-uks-tst-01" } }
+          }
+        }
+      }
+    }
+  }
+
+  expect_failures = [var.scale_sets]
+}
+
+run "rejects_the_4x_enable_automatic_updates_key" {
+  command = plan
+
+  variables {
+    scale_sets = {
+      "vmssldoukststs01" = {
+        sku                      = "Standard_D2lds_v6"
+        source_image_simple      = "WindowsServer2022AzureEdition"
+        admin_username           = "azureadmin"
+        admin_password           = "Sup3rS3cret!!Sup3r"
+        computer_name_prefix     = "uniwin"
+        enable_automatic_updates = false
         network_interfaces = {
           "nic" = {
             ip_configurations = { "internal" = { subnet_id = "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg-ldo-uks-tst-01/providers/Microsoft.Network/virtualNetworks/vnet-ldo-uks-tst-01/subnets/snet-app-vnet-ldo-uks-tst-01" } }
