@@ -37,6 +37,8 @@ variable "scale_sets" {
       upgrade_mode             Manual (provider default), Automatic, or Rolling;
                                rolling_upgrade_policy requires Rolling, and automatic OS upgrades
                                (automatic_os_upgrade_policy) need a health probe or extension.
+      identity                 Unset means SystemAssigned; { type = "None" } means no identity;
+                               UserAssigned or "SystemAssigned, UserAssigned" take identity_ids.
       priority                 Regular (default) or Spot (with eviction_policy, max_bid_price,
                                and spot_restore).
   EOT
@@ -164,10 +166,11 @@ variable "scale_sets" {
       }))
     })), {})
 
+    # Identity. Unset means SystemAssigned; type "None" means no identity.
     identity = optional(object({
-      type         = optional(string, "SystemAssigned")
-      identity_ids = optional(set(string))
-    }), {})
+      type         = string
+      identity_ids = optional(list(string))
+    }))
 
     boot_diagnostics = optional(object({
       enabled             = optional(bool, true)
@@ -344,8 +347,20 @@ variable "scale_sets" {
   }
 
   validation {
-    condition     = alltrue([for s in values(var.scale_sets) : contains(["SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"], s.identity.type)])
-    error_message = "identity.type must be SystemAssigned, UserAssigned, or \"SystemAssigned, UserAssigned\"."
+    condition = alltrue([
+      for s in values(var.scale_sets) :
+      s.identity == null || contains(["None", "SystemAssigned", "UserAssigned", "SystemAssigned, UserAssigned"], try(s.identity.type, ""))
+    ])
+    error_message = "identity.type must be None, SystemAssigned, UserAssigned or \"SystemAssigned, UserAssigned\" (leave identity unset for SystemAssigned)."
+  }
+
+  validation {
+    condition = alltrue([
+      for s in values(var.scale_sets) : s.identity == null ? true : (
+        strcontains(try(s.identity.type, ""), "UserAssigned") ? length(coalesce(try(s.identity.identity_ids, null), [])) > 0 : length(coalesce(try(s.identity.identity_ids, null), [])) == 0
+      )
+    ])
+    error_message = "identity_ids is required for a UserAssigned identity type and not allowed for None or SystemAssigned."
   }
 }
 

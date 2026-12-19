@@ -1,5 +1,5 @@
 output "identities" {
-  description = "Map of scale set name to its identity { principal_id, tenant_id } (principal_id is populated for system-assigned identities)."
+  description = "Map of scale set name to its identity { principal_id, tenant_id } (principal_id is populated for system-assigned identities; null where the scale set has no identity)."
   value = {
     for k, v in azurerm_windows_virtual_machine_scale_set.this : k => try({
       principal_id = v.identity[0].principal_id

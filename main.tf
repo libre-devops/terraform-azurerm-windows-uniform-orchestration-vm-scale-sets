@@ -218,9 +218,13 @@ resource "azurerm_windows_virtual_machine_scale_set" "this" {
     }
   }
 
-  identity {
-    type         = each.value.identity.type
-    identity_ids = each.value.identity.identity_ids
+  dynamic "identity" {
+    for_each = local.identities[each.key] == null ? [] : [local.identities[each.key]]
+
+    content {
+      type         = identity.value.type
+      identity_ids = identity.value.identity_ids
+    }
   }
 
   dynamic "boot_diagnostics" {

@@ -2,6 +2,14 @@ locals {
   rg      = provider::azurerm::parse_resource_id(var.resource_group_id)
   rg_name = local.rg.resource_group_name
 
+  # System-assigned unless the caller says otherwise: identity = { type = "None" } opts out.
+  identities = {
+    for k, v in var.scale_sets : k => (
+      v.identity == null ? { type = "SystemAssigned", identity_ids = tolist(null) } :
+      v.identity.type == "None" ? null : v.identity
+    )
+  }
+
   # Catalog resolution: a missing key falls back to a placeholder so expansion never errors
   # mid-expression, and the scale set resource's precondition fails the plan with the valid key list.
   catalog_fallback = { publisher = "(unknown)", offer = "(unknown)", sku = "(unknown)", plan = null }
